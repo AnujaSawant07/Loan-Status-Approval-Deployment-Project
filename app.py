@@ -1,48 +1,61 @@
-"""Streamlit demo for the crop yield model.
-Run:  streamlit run app.py
-Put crop_yield_final_model.joblib (created by the notebook) in the same folder."""
+import streamlit as st
 import joblib
 import pandas as pd
-import streamlit as st
 
-st.set_page_config(page_title="Crop Yield Predictor", page_icon="🌾")
+# set the tab title
+st.set_page_config("Deployment Project")
 
+# Set the page title
+st.title("Loan Status Prediction Project")
 
-@st.cache_resource
-def load_model():
-    return joblib.load("crop_yield_final_model.joblib")
+# Set header
+st.subheader("By Anuja Sawant")
 
+# Load the pipeline (data cleaning, preprocessing) and model
+pre = joblib.load("Ensemble_pipeline.joblib")
+model = joblib.load("Ensemble_XGBoostmodel.joblib")
 
-model = load_model()
+# Create Input boxes that takes input from the user 
+Age = st.number_input("Age",min_value=18,step=1)
+Income = st.number_input("Income")
+Home_Ownership = st.selectbox("Home Ownership",options=['RENT', 'OWN', 'MORTGAGE', 'OTHER'])
+Employee_length = st.number_input("Employee Length")
+Loan_Intent = st.selectbox("Loan Intent",options=['EDUCATION','MEDICAL','PERSONAL','VENTURE','DEBTCONSOLIDATION','HOMEIMPROVEMENT'])
+Loan_Grade = st.selectbox("Loan Grade",options=['B', 'C', 'A', 'D', 'E', 'F', 'G'])
+Loan_Amount = st.number_input("Loan Amount")
+Interest_Rate = st.number_input("Interset Rate")
+Percent_Income = st.number_input("Percent Income")
+Default_on_file = st.selectbox("Default On File",options=['N', 'Y'])
+Credit_History = st.number_input("Credit History")
 
-st.title("🌾 Crop Yield Predictor")
-st.caption("Trained on a simulated dataset (2014-2023). Use it to explore the model, not to plan a real harvest.")
+# Include a button. After providing all the inputs, user will click on the button. The button should provide the necessary predictions
+submit = st.button("Predict Loan Status")
 
-col1, col2 = st.columns(2)
-with col1:
-    crop = st.selectbox("Crop", ["Wheat", "Corn", "Rice", "Barley", "Soybean",
-                                 "Cotton", "Sugarcane", "Tomato", "Potato", "Sunflower"])
-    soil = st.selectbox("Soil type", ["Peaty", "Loamy", "Sandy", "Saline", "Clay"])
-    ph = st.number_input("Soil pH", 4.0, 9.0, 6.5)
-    quality = st.number_input("Soil quality", 0.0, 100.0, 37.0)
-    month = st.slider("Month", 1, 12, 6)
-with col2:
-    temp = st.slider("Temperature (°C)", -5.0, 55.0, 22.0)
-    hum = st.slider("Humidity (%)", 40.0, 80.0, 75.0)
-    wind = st.slider("Wind speed", 0.0, 25.0, 10.0)
-    n = st.number_input("Nitrogen (N)", 0.0, 100.0, 65.0)
-    p = st.number_input("Phosphorus (P)", 0.0, 100.0, 53.0)
-    k = st.number_input("Potassium (K)", 0.0, 100.0, 42.0)
-
-# Same column names as the training data (Year is not a feature)
-row = pd.DataFrame([{
-    "Crop_Type": crop, "Soil_Type": soil, "Soil_pH": ph, "Temperature": temp,
-    "Humidity": hum, "Wind_Speed": wind, "N": n, "P": p, "K": k,
-    "Soil_Quality": quality, "Month": month,
-}])
-
-if st.button("Predict yield"):
-    prediction = max(0.0, float(model.predict(row)[0]))   # yield cannot be negative
-    st.success(f"Predicted yield: {prediction:.2f}")
-    if temp < 10 or temp > 35 or hum < 65:
-        st.info("These weather conditions are outside the range where this dataset ever shows a positive yield.")
+if submit:
+    data = {
+        'person_age':[Age],
+        'person_income':[Income],
+        'person_home_ownership':[Home_Ownership],
+        'person_emp_length':[Employee_length],
+        'loan_intent':[Loan_Intent],
+        'loan_grade':[Loan_Grade],
+        'loan_amnt':[Loan_Amount],
+        'loan_int_rate':[Interest_Rate],
+        'loan_percent_income':[Percent_Income],
+        'cb_person_default_on_file':[Default_on_file],
+        'cb_person_cred_hist_length':[Credit_History]
+    }
+    # Convert above dictionary into dataframe first
+    xnew = pd.DataFrame(data)
+    # Apply data cleaning and preprocessing on new data using pre pipeline
+    xnew_pre = pre.transform(xnew)
+    # predictions
+    preds = model.predict(xnew_pre)
+    if preds[0]==1:
+        op = 'Loan Status is Approved'
+        # st.subheader('Loan Status is Approved')
+    else:
+        op = 'Loan Status is Not Approved'
+        # st.subheader('Loan Status is Not Approved')
+    
+    st.subheader(op)
